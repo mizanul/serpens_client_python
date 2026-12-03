@@ -62,3 +62,35 @@ This configuration-driven approach allows the application to dynamically create 
 The new `mat_aggregator` represents a significant architectural improvement over the previous implementation. The old version relied on a predefined Property–Root–Child hierarchy and offered limited control over database schema creation. The new version introduces a unified, configuration-driven architecture that gives us greater control over table definitions, primary keys, foreign keys, unique constraints, and table relationships.
 
 **Most importantly, the new implementation separates the database schema definition from the aggregation logic.** This makes the solution more flexible, reusable, maintainable, and extensible. We can now define and create complex relational database structures through `app.config` without having to introduce table-specific logic into the aggregator itself.
+
+
+---
+
+### **Additional Testing, Flexibility, and Future Enhancements**
+
+I also tested the new `mat_aggregator` with other top-level tables, such as `TestCaseProperties`. When all column definitions and unique key constraints are specified in `app.config`, the aggregator successfully creates the corresponding tables and imports the data accordingly.
+
+However, the current implementation still requires column names and unique key definitions to be explicitly specified in `app.config`. Although this is more flexible than the previous implementation, we can make it even more dynamic.
+
+**Potential Further Enhancements:**
+
+1\. **Dynamic Column Discovery:** We could eliminate the need to define column names in `app.config`. If a table already exists in SQLite, the aggregator could automatically discover its column names and structure directly from the SQLite database.
+
+2\. **Dynamic Unique Key Handling:** We could extend the implementation to identify existing unique key definitions or determine the appropriate constraints dynamically, further reducing configuration requirements.
+
+3\. **SQLite-to-PostgreSQL Migration:** The same aggregator can be extended with additional functionality to import SQLite tables and their data directly into a PostgreSQL database. This would allow us to reuse the existing aggregation logic rather than developing a separate migration mechanism.
+
+4\. **Configurable Database Targets:** We can further extend the architecture to support multiple database targets, including MSSQL and PostgreSQL, while reusing the same table definitions and aggregation logic wherever possible.
+
+Ultimately, **how dynamic and flexible we make the aggregator depends on our requirements.** The current implementation already provides a significant improvement, but there is room to reduce hardcoded configuration and introduce automatic schema discovery.
+
+### **Recommendation**
+
+My recommendation is to maintain support for both MSSQL and PostgreSQL.
+
+- **MSSQL:** Keep it as a backup database and retain the existing functionality.
+- **PostgreSQL:** Use it as an additional database target and potentially make it the primary database going forward.
+
+This approach gives us flexibility without immediately removing the existing MSSQL implementation. We can continue supporting both databases for now and, in the future, decide whether to retain both or move entirely to PostgreSQL based on project requirements.
+
+This would provide a gradual transition with minimal disruption while keeping our options open for future development.
