@@ -94,3 +94,265 @@ My recommendation is to maintain support for both MSSQL and PostgreSQL.
 This approach gives us flexibility without immediately removing the existing MSSQL implementation. We can continue supporting both databases for now and, in the future, decide whether to retain both or move entirely to PostgreSQL based on project requirements.
 
 This would provide a gradual transition with minimal disruption while keeping our options open for future development.
+
+
+---
+
+Yes. There are several ways to significantly improve the performance of your `mat_aggregator` when inserting data into MSSQL.
+
+I suspect your current implementation is spending considerable time checking whether each row already exists before inserting it. If you are executing individual SQL statements for every row and relying on primary key, foreign key, and unique constraints, the overhead can become substantial.
+
+**My recommendation is to move from row-by-row insertion to batch-based insertion, while allowing SQL Server to enforce data integrity.**
+
+You do not need to sacrifice duplicate protection or relational integrity to improve performance.
+
+## **1. Why the current implementation may be slow**
+
+For example, suppose you have 100,000 records to insert into a table.
+
+Your current implementation might be doing something like this:
+
+```
+SELECT COUNT(*)
+FROM TestCaseProperties
+WHERE PropertyName = @PropertyName
+  AND TestRunID = @TestRunID;
+
+-- If not exists
+INSERT INTO TestCaseProperties (...)
+VALUES (...);
+```
+
+This means:
+
+- Execute a SELECT for each row.
+- Check whether the row already exists.
+- Execute an INSERT if it does not.
+- Validate primary key and unique constraints.
+- Validate foreign key constraints.
+
+If you have multiple tables and thousands of rows per table, the number of database round trips becomes very large.
+
+Also, SQL Server must maintain the indexes associated with primary keys and unique constraints.
+
+## **2. Recommended performance improvements**
+
+### **A. Use SQL Server Bulk Insert (**`SqlBulkCopy`**)**
+
+Highest priority
+
+Instead of inserting records individually, use the .NET `SqlBulkCopy` class.
+
+It is designed to insert thousands or millions of records efficiently.
+
+For example:
+
+```
+using (var bulkCopy = new SqlBulkCopy(connection))
+{
+    bulkCopy.DestinationTableName = "TestCaseProperties";
+    bulkCopy.BatchSize = 5000;
+    bulkCopy.BulkCopyTimeout = 300;
+
+    bulkCopy.WriteToServer(dataTable);
+}
+```
+
+**Advantages:**
+
+- Inserts thousands of records in batches.
+- Reduces database round trips.
+- Avoids executing individual INSERT statements.
+- Supports large datasets.
+- Can significantly improve import performance.
+
+One consideration: direct bulk copying into a destination table will not automatically skip duplicate records. If a unique constraint is violated, the batch can fail.
+
+For your aggregator, I recommend using a staging-table approach.
+
+### **B. Use staging tables and set-based insertion**
+
+My recommended architecture
+
+Instead of checking duplicates one record at a time, use a temporary or staging table.
+
+The process would be:
+
+**1. Read SQLite data**
+
+Load records into a DataTable or equivalent structure
+
+**2. Bulk insert into MSSQL staging table**
+
+Use SqlBulkCopy, for example, 5,000 rows per batch
+
+**3. Execute one set-based SQL operation**
+
+Identify existing records and insert only new records
+
+**4. Insert into destination table**
+
+MSSQL enforces PK, FK and UK constraints
+
+**5. Complete transaction and clean staging data**
+
+For example, instead of checking each row individually:
+
+```
+INSERT INTO TestCaseProperties
+(
+    TestRunID,
+    PropertyName,
+    PropertyValue
+)
+SELECT
+    S.TestRunID,
+    S.PropertyName,
+    S.PropertyValue
+FROM Staging_TestCaseProperties S
+WHERE NOT EXISTS
+(
+    SELECT 1
+    FROM TestCaseProperties T
+    WHERE T.TestRunID = S.TestRunID
+      AND T.PropertyName = S.PropertyName
+);
+```
+
+This checks for existing records using a single set-based operation rather than executing a separate SELECT for every record.
+
+Keep the unique constraint on `(TestRunID, PropertyName)` as the final safeguard against duplicates, including concurrent imports.
+
+### **C. Keep database constraints, but avoid unnecessary validation**
+
+I would not recommend removing your primary keys, foreign keys, or unique constraints.
+
+They are important for data integrity.
+
+Instead:
+
+| Constraint                    | Recommendation                           |
+| ----------------------------- | ---------------------------------------- |
+| Primary Key                   | Keep                                     |
+| Foreign Key                   | Keep                                     |
+| Unique Key                    | Keep                                     |
+| Duplicate SELECT per row      | Eliminate                                |
+| Individual INSERT per row     | Replace with batch insertion             |
+| Relationship validation in C# | Minimize where SQL Server can enforce it |
+
+SQL Server is optimized to enforce these constraints internally.
+
+### **D. Insert tables in dependency order**
+
+Since your aggregator supports relationships between tables, insert them in dependency order.
+
+For example:
+
+1. TestRun
+2. TestCase
+3. TestCaseProperties
+4. TestRunProperties
+
+Parent records should be inserted before child records when foreign key relationships require it.
+
+This avoids unnecessary FK failures and retry operations.
+
+### **E. Use transactions and configurable batch sizes**
+
+Instead of committing every row individually, use transactions for a batch or a group of related operations.
+
+For example:
+
+- Batch size: 5,000 records.
+- Bulk insert into staging.
+- Execute set-based INSERT.
+- Commit transaction.
+- Continue with the next batch.
+
+The ideal batch size depends on row width, indexes, transaction log capacity, and server resources. Benchmark 1,000, 5,000, and 10,000 rows.
+
+## **3. What I recommend for your new&#x20;**`mat_aggregator`
+
+I would extend your existing configuration-driven architecture rather than redesign the aggregator.
+
+**Proposed architecture**
+
+**SQLite Source**
+
+Input
+
+**Existing Aggregator**
+
+- Read table definitions from `app.config`
+- Read SQLite data
+- Resolve table relationships
+
+**New MSSQL Bulk Import Engine**
+
+- Generate staging tables
+- Execute SqlBulkCopy
+- Perform set-based duplicate detection
+- Insert new records
+
+**MSSQL Destination**
+
+- PK
+- FK
+- UK
+- Referential integrity
+
+I would also add a configuration option to choose the import strategy:
+
+```
+<Aggregator
+    database="MSSQL"
+    importMode="Bulk"
+    batchSize="5000"
+    duplicateHandling="Skip"
+    useStagingTable="true" />
+```
+
+This is illustrative; you can adapt it to your existing `app.config` structure.
+
+## **4. My implementation priorities**
+
+| Priority | Enhancement                   | Expected benefit                    |
+| -------- | ----------------------------- | ----------------------------------- |
+| 1        | SqlBulkCopy                   | Fewer database round trips          |
+| 2        | Staging tables                | Efficient bulk loading              |
+| 3        | Set-based duplicate detection | Eliminate per-row SELECT            |
+| 4        | Batch transactions            | Reduce transaction overhead         |
+| 5        | Dependency ordering           | Avoid FK failures                   |
+| 6        | Performance logging           | Identify slow tables and operations |
+
+**One important consideration:** If the destination table is empty, you can potentially bulk-copy directly into it without duplicate checking, provided the source data is already validated. For existing tables, use staging and set-based insertion.
+
+## **5. One question about your current implementation**
+
+How are you currently inserting data into MSSQL?
+
+**1. Current insertion method**
+
+Individual INSERT statements using SqlCommand
+
+DataTable with SqlBulkCopy
+
+SqlDataAdapter / DataAdapter
+
+Other / custom implementation
+
+**2. How do you currently handle duplicates?**
+
+SELECT before every INSERT
+
+Attempt INSERT and catch unique constraint exceptions
+
+Check duplicates in C# using collections
+
+Rely on MSSQL constraints only
+
+Combination of these approaches
+
+Submit
+
+Based on these answers, I can help redesign the MSSQL insertion engine while preserving your existing `app.config` definitions, PK/FK/UK generation, and table relationships.
