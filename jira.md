@@ -1,4 +1,5 @@
 
+```
 Executing "step_script" stage of the job script
 01:12
 $ cd "$SUB_PROJECT_PATH"
@@ -14,7 +15,7 @@ npm error A complete log of this run can be found in: /root/.npm/_logs/2026-12-0
 Cleaning up project directory and file based variables
 00:00
 ERROR: Job failed: command terminated with exit code 1
-
+```
 
 
 
@@ -464,6 +465,6 @@ unit_test:
     - cd "$SUB_PROJECT_PATH"
     - node --version
     - npm --version
-    - npm ci
+    - npm ci --cafile "$ARTIFACTORY_CA_CERT"
     - npm test
 ```
