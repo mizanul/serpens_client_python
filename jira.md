@@ -1,3 +1,47 @@
+
+```
+
+unit_test:
+  image: node:20-bookworm
+
+  parallel:
+    matrix:
+      - SUB_PROJECT_PATH: "web"
+
+  variables:
+    NODE_OPTIONS: "--use-system-ca"
+
+  script:
+    - apt-get update
+    - apt-get install -y curl ca-certificates
+
+    # Install corporate certificates
+    - curl -sSl http://config.devlnk.net/scripts/install-certs.sh | sh
+
+    # Configure npm
+    - cd "$SUB_PROJECT_PATH"
+    - npm config set registry https://artifactory.devlnk.net/artifactory/api/npm/npm-remote/
+
+    # Verify Node and npm
+    - node --version
+    - npm --version
+
+    # Install dependencies and execute tests
+    - npm ci
+    - npm test
+
+
+
+
+
+
+```
+
+
+
+
+
+
 ```
 ARG NODE_IMAGE=harbor.devlnk.net/stss/staging/sda/node@sha256:b4a5ac3818b26ca1eed11fc4ce739a9e4f6ec42c9778fa64c14e1e510c9dd035
 ARG NGINX_IMAGE=harbor.devlnk.net/stss/ironbank/nginx@sha256:2830a206681147c0598ce4cd2c0fa6d1f984d5ad25904916e3e4935f20622efc
