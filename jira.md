@@ -1,4 +1,463 @@
 ```
+ARG NODE_IMAGE=harbor.devlnk.net/stss/staging/sda/node@sha256:b4a5ac3818b26ca1eed11fc4ce739a9e4f6ec42c9778fa64c14e1e510c9dd035
+ARG NGINX_IMAGE=harbor.devlnk.net/stss/ironbank/nginx@sha256:2830a206681147c0598ce4cd2c0fa6d1f984d5ad25904916e3e4935f20622efc
+FROM ${NODE_IMAGE} AS builder
+
+RUN curl -sSl http://config.devlnk.net/scripts/install-certs.sh | sh
+ENV NODE_OPTIONS="--use-system-ca"
+
+COPY . /app
+WORKDIR /app
+
+ENV NODE_ENV=development
+RUN npm config set registry https://artifactory.devlnk.net/artifactory/api/npm/npm-remote/
+RUN npm ci --verbose
+
+ARG VITE_CUBE_API_URL="/api/v1"
+ARG VITE_BASE_PATH="/SDA_TEST"
+
+ENV VITE_CUBE_API_URL=$VITE_CUBE_API_URL
+ENV VITE_BASE_PATH=$VITE_BASE_PATH
+
+RUN npm run build
+
+# Get nginx + libs from debian
+FROM ${NGINX_IMAGE}
+
+COPY nginx.conf /etc/nginx/nginx.conf
+
+COPY --from=builder /app/dist /usr/share/nginx/html
+
+USER nginx
+
+EXPOSE 8080
+
+
+
+
+
+```
+
+
+
+
+
+```
+
+
+#!/bin/bash
+
+# SDA Development Script
+
+set -e
+
+RED=$'\033[0;31m'
+GREEN=$'\033[0;32m'
+YELLOW=$'\033[1;33m'
+CYAN=$'\033[0;36m'
+NC=$'\033[0m'
+
+print_header() { echo -e "${CYAN}=== $1 ===${NC}"; }
+print_success() { echo -e "${GREEN}✓ $1${NC}"; }
+print_error() { echo -e "${RED}✗ $1${NC}"; }
+
+# Detect container runtime: prefer podman, fall back to docker
+detect_runtime() {
+    if command -v podman-compose > /dev/null 2>&1 && command -v podman > /dev/null 2>&1; then
+        COMPOSE="podman-compose"
+        RUNTIME="podman"
+    elif command -v docker > /dev/null 2>&1 && docker compose version > /dev/null 2>&1; then
+        COMPOSE="docker compose"
+        RUNTIME="docker"
+    elif command -v docker-compose > /dev/null 2>&1; then
+        COMPOSE="docker-compose"
+        RUNTIME="docker"
+    else
+        print_error "No container runtime found. Install podman-compose or docker compose."
+        exit 1
+    fi
+}
+
+check_runtime() {
+    detect_runtime
+    if [ "$RUNTIME" = "docker" ] && ! docker info > /dev/null 2>&1; then
+        print_error "Docker is not running."
+        exit 1
+    fi
+}
+
+show_help() {
+    detect_runtime
+    cat << EOF
+${CYAN}SDA Development Script${NC} (using ${RUNTIME})
+
+${YELLOW}Usage:${NC} ./dev.sh [command]
+
+${YELLOW}Commands:${NC}
+  ${GREEN}up${NC}               Start core services (postgres, cube-api, cube-worker, backend, web)
+  ${GREEN}down${NC}             Stop all services
+  ${GREEN}rebuild${NC}          Rebuild and restart all containers
+  ${GREEN}rebuild-web${NC}      Rebuild only the web container
+  ${GREEN}seed${NC}             Seed the database with test data
+  ${GREEN}logs${NC} [service]   Tail logs (optionally for a specific service)
+  ${GREEN}certs${NC}            Download the BAE certs (locally)
+  ${GREEN}status${NC}           Show container status
+  ${GREEN}help${NC}             Show this help message
+
+${YELLOW}Profiles:${NC}
+  pgadmin and metabase are available via:
+    $COMPOSE --profile tools up -d
+
+${YELLOW}Examples:${NC}
+  ./dev.sh up              # Start core services
+  ./dev.sh rebuild-web     # Rebuild just the web container
+  ./dev.sh seed            # Seed database with test data
+  ./dev.sh logs cube-api   # Tail cube-api service logs
+
+EOF
+}
+
+cmd_up() {
+    print_header "Starting Services"
+    check_runtime
+    $COMPOSE up -d
+    print_success "Services started (runtime: ${RUNTIME})"
+    $COMPOSE ps
+}
+
+cmd_down() {
+    print_header "Stopping Services"
+    check_runtime
+    $COMPOSE down
+    print_success "Services stopped"
+}
+
+cmd_rebuild() {
+    print_header "Rebuilding All Containers"
+    check_runtime
+    $COMPOSE build
+    $COMPOSE up -d
+    print_success "All containers rebuilt and restarted"
+    $COMPOSE ps
+}
+
+cmd_rebuild_web() {
+    print_header "Rebuilding Web Container"
+    check_runtime
+    $COMPOSE build web
+    $COMPOSE up -d web
+    print_success "Web container rebuilt and restarted"
+}
+
+cmd_seed() {
+    print_header "Seeding Database"
+    check_runtime
+    $COMPOSE --profile seed run --rm seed
+    print_success "Database seeded"
+}
+
+cmd_logs() {
+    check_runtime
+    if [ -n "$1" ]; then
+        $COMPOSE logs -f "$1"
+    else
+        $COMPOSE logs -f
+    fi
+}
+
+cmd_certs() {
+    CERT_DIR="${1:-./certs}"
+    BASE_URL="http://pki.us.baesystems.com"
+    CERTS="BAESystems-Inc-Root-01.pem BAESystems-Inc-Root-02.pem \
+         BAESystems-Inc-Policy-01(1).pem BAESystems-Inc-Issuing-CA02.pem \
+         BAESystems-Inc-Issuing-CA03.pem BAESystems-Inc-Issuing-CA04.pem"
+    
+    if command -v wget > /dev/null 2>&1; then
+        _fetch() { wget -q -O "$1" "$2"; }
+    elif command -v curl > /dev/null 2>&1; then
+        _fetch() { curl -fsSL -o "$1" "$2"; }
+    else
+        echo "cmd_certs: neither wget nor curl available" >&2
+        exit 1
+    fi
+
+    mkdir -p "$CERT_DIR"
+    for cert in $CERTS; do
+        echo "downloading $cert ..."
+        _fetch "$CERT_DIR/$cert" "$BASE_URL/$cert" || {
+            echo "cmd_certs: failed fetching $BASE_URL/$cert" >&2
+            exit 1
+        }
+    done
+    ls -la "$CERT_DIR"
+    if ! ls "$CERT_DIR"/*.pem > /dev/null 2>&1; then
+        echo "cmd_certs: no .pem files in $CERT_DIR after download" >&2
+        exit 1
+    fi
+}
+
+cmd_status() {
+    check_runtime
+    $COMPOSE ps
+}
+
+case "${1:-help}" in
+    up)           cmd_up ;;
+    down)         cmd_down ;;
+    rebuild)      cmd_rebuild ;;
+    rebuild-web)  cmd_rebuild_web ;;
+    seed)         cmd_seed ;;
+    logs)         cmd_logs "$2" ;;
+    certs)        cmd_certs "$2" ;;
+    status)       cmd_status ;;
+    refresh)      cmd_down && cmd_up ;;
+    help|--help|-h) show_help ;;
+    *)
+        print_error "Unknown command: $1"
+        show_help
+        exit 1
+        ;;
+esac
+
+
+
+
+
+```
+```
+name: SDA
+
+services:
+  postgres:
+    image: harbor.devlnk.net/docker.io/bitnamilegacy/postgresql:latest
+    container_name: sda-postgres
+    env_file: .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "${POSTGRES_PORT}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    networks:
+      - sda-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: sda-pgadmin
+    env_file: .env
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    ports:
+      - "${PGADMIN_PORT}:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - sda-network
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles:
+      - tools
+
+  metabase:
+    image: metabase/metabase:latest
+    container_name: sda-metabase
+    env_file: .env
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: ${MB_DB_DBNAME}
+      MB_DB_PORT: ${MB_DB_PORT}
+      MB_DB_USER: ${MB_DB_USER}
+      MB_DB_PASS: ${MB_DB_PASS}
+      MB_DB_HOST: ${MB_DB_HOST}
+    ports:
+      - "${METABASE_PORT}:3000"
+    volumes:
+      - metabase_data:/metabase-data
+    networks:
+      - sda-network
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles:
+      - tools
+
+  cube-playground:
+    image: harbor.devlnk.net/stss/sda/docker.io/cubejs/cube:v1.6.62
+    container_name: sda-cube-playground
+    env_file: .env
+    environment:
+      - CUBEJS_DB_HOST=${CUBEJS_DB_HOST}
+      - CUBEJS_DB_PORT=${CUBEJS_DB_PORT}
+      - CUBEJS_DB_NAME=${CUBEJS_DB_NAME}
+      - CUBEJS_DB_USER=${CUBEJS_DB_USER}
+      - CUBEJS_DB_PASS=${CUBEJS_DB_PASS}
+      - CUBEJS_DB_TYPE=${CUBEJS_DB_TYPE}
+      - CUBEJS_API_SECRET=${CUBEJS_API_SECRET}
+      - CUBEJS_DEV_MODE=true
+      - CUBEJS_SCHEMA_PATH=model
+      - CUBEJS_DB_QUERY_LIMIT=1000000000
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./model:/cube/conf/model
+    networks:
+      - sda-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles:
+      - tools
+
+  cubestore:
+    image: harbor.devlnk.net/stss/sda/docker.io/cubejs/cubestore:v1.6.62
+    container_name: sda-cubestore
+    environment:
+      # data dir and remote dir MUST point at DIFFERENT paths!!!
+      # even on single node. Else Cube Store's truncates the rocksdb
+      - CUBESTORE_DATA_DIR=/cube/data/local
+      - CUBESTORE_REMOTE_DIR=/cube/data/remote
+    volumes:
+      - cubestore_data:/cube/data
+    networks:
+      - sda-network
+    restart: unless-stopped
+
+  cube-api:
+    # build: !reset null
+    image: harbor.devlnk.net/stss/sda/docker.io/cubejs/cube:v1.6.62
+    container_name: sda-cube-api
+    env_file: .env
+    environment:
+      - CUBEJS_DEV_MODE=${CUBEJS_DEV_MODE}
+      - CUBEJS_CACHE_AND_QUEUE_DRIVER=${CUBEJS_CACHE_AND_QUEUE_DRIVER:-memory}
+    volumes:
+      - ./model:/cube/conf/model
+    restart: unless-stopped
+    networks:
+      - sda-network
+
+  cube-worker:
+    # build: !reset null
+    image: harbor.devlnk.net/stss/sda/docker.io/cubejs/cube:v1.6.62
+    container_name: sda-cube-worker
+    env_file: .env
+    environment:
+      - CUBEJS_DEV_MODE=false
+      - CUBEJS_CACHE_AND_QUEUE_DRIVER=${CUBEJS_CACHE_AND_QUEUE_DRIVER:-memory}
+      - CUBEJS_REFRESH_WORKER=true
+    volumes:
+      - ./model:/cube/conf/model
+    restart: unless-stopped
+    networks:
+      - sda-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      additional_contexts:
+        - certs=./certs
+    container_name: sda-backend
+    environment:
+      - CUBE_API_URL=http://cube-api:4000
+      - CUBEJS_API_SECRET=${CUBEJS_API_SECRET}
+      - AUTH_MODE=${AUTH_MODE:-none}
+      - PORT=3001
+    ports:
+      - "3001:3001"
+    restart: unless-stopped
+    networks:
+      - sda-network
+    depends_on:
+      - cube-api
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      additional_contexts:
+        - certs=./certs
+    container_name: sda-web
+    ports:
+      - "${WEB_PORT}:8080"
+    networks:
+      - sda-network
+    restart: unless-stopped
+    depends_on:
+      - backend
+
+  seed:
+    image: python:3.11-slim
+    container_name: sda-seed
+    working_dir: /app
+    volumes:
+      - ./dev/seed:/app
+      - ./certs:/certs
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=${POSTGRES_DB:-sda_db}
+      - DB_USER=${POSTGRES_USER:-postgres}
+      - DB_PASS=${POSTGRES_PASSWORD:-postgres}
+      - SCALE_PRESET=${SCALE_PRESET:-}
+      - TEST_RUNS=${TEST_RUNS:-}
+      - MESSAGES_PER_RUN=${MESSAGES_PER_RUN:-}
+      - ARRAY_SIZE=${ARRAY_SIZE:-}
+      - ACTIVE_LINES=${ACTIVE_LINES:-}
+      - DATE_SPAN_DAYS=${DATE_SPAN_DAYS:-}
+    networks:
+      - sda-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: >
+      sh -c "
+        cat /certs/*.crt /certs/*.pem >> /etc/ssl/certs/ca-certificates.crt 2>/dev/null;
+        export REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt &&
+        export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt &&
+        pip install psycopg2-binary &&
+        python gen_data.py
+      "
+    profiles:
+      - seed
+
+volumes:
+  postgres_data:
+    driver: local
+  pgadmin_data:
+    driver: local
+  metabase_data:
+    driver: local
+  cubestore_data:
+    driver: local
+
+networks:
+  sda-network:
+    driver: bridge
+
+
+
+
+```
+
+
+
+
+
+```
 
 
 italy correlation ID: 01M9BFXN9CE398K4E9PD2E1C9Q
