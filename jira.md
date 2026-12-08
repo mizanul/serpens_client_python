@@ -1,3 +1,27 @@
+
+Executing "step_script" stage of the job script
+01:12
+$ cd "$SUB_PROJECT_PATH"
+$ node --version
+v20.20.2
+$ npm --version
+10.8.2
+$ npm ci
+npm error code UNABLE_TO_VERIFY_LEAF_SIGNATURE
+npm error errno UNABLE_TO_VERIFY_LEAF_SIGNATURE
+npm error request to https://artifactory.devlnk.net/artifactory/api/npm/npm-remote/jest failed, reason: unable to verify the first certificate
+npm error A complete log of this run can be found in: /root/.npm/_logs/2026-12-08T17_46_58_751Z-debug-0.log
+Cleaning up project directory and file based variables
+00:00
+ERROR: Job failed: command terminated with exit code 1
+
+
+
+
+
+
+
+
 ### **Improvements and Advantages of the New&#x20;**`mat_aggregator`
 
 I initially started with the existing `mat_aggregator`, which had a relatively rigid structure and limited configurability. Although it supported basic table creation, it was not flexible enough to handle more complex database schemas and relationships.
