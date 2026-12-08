@@ -1,20 +1,91 @@
 
 ```
+Running with gitlab-runner 19.4.4 (6645df77)
+  on pe-gpu-runner-vcsa-west-01-instance_pe-gpu-runner-vcsa-west-01 QlreFvpOs, system ID: r_pgJAfTLr8FuQ
+  UUID: 01a25640-a6fe-7101-9ad8-34ad7f662552
+  feature flags: FF_PRINT_POD_EVENTS:true, FF_LOG_IMAGES_CONFIGURED_FOR_JOB:true, FF_TIMESTAMPS:false, FF_GIT_URLS_WITHOUT_TOKENS:true, FF_EXPORT_HIGH_CARDINALITY_METRICS:true
+Resolving secrets
+Preparing the "kubernetes" executor
+00:00
+Using Kubernetes namespace: pe-gpu-runner-vcsa-west-01-instance
+Using Kubernetes executor with image node:20-bookworm ...
+Using attach strategy to execute scripts...
+Using effective pull policy of [Always] for container build
+Using effective pull policy of [Always] for container helper
+Using effective pull policy of [Always] for container init-permissions
+Preparing environment
+00:11
+Using FF_USE_POD_ACTIVE_DEADLINE_SECONDS, the Pod activeDeadlineSeconds will be set to the job timeout: 1h0m0s...
+Subscribing to Kubernetes Pod events...
+Type     Reason      Message
+Normal   Scheduled   Successfully assigned pe-gpu-runner-vcsa-west-01-instance/runner-qlrefvpos-project-14237-concurrent-0-hwg4s21w to pe-gpu-runner-vcsa-west-01
+Normal   Pulling   Pulling image "artifactory.devlnk.net/rsf/gitlab/gitlab-runner/gitlab-runner-helper:19.4.4"
+Normal   Pulled   Successfully pulled image "artifactory.devlnk.net/rsf/gitlab/gitlab-runner/gitlab-runner-helper:19.4.4" in 24ms (24ms including waiting). Image size: 41090340 bytes.
+Normal   Created   Created container: init-permissions
+Normal   Started   Started container init-permissions
+Normal   Pulling   Pulling image "node:20-bookworm"
+Normal   Pulled   Successfully pulled image "node:20-bookworm" in 2.678s (2.678s including waiting). Image size: 398366825 bytes.
+Normal   Created   Created container: build
+Normal   Started   Started container build
+Normal   Pulling   Pulling image "artifactory.devlnk.net/rsf/gitlab/gitlab-runner/gitlab-runner-helper:19.4.4"
+Normal   Pulled   Successfully pulled image "artifactory.devlnk.net/rsf/gitlab/gitlab-runner/gitlab-runner-helper:19.4.4" in 22ms (22ms including waiting). Image size: 41090340 bytes.
+Normal   Created   Created container: helper
+Normal   Started   Started container helper
+Running on runner-qlrefvpos-project-14237-concurrent-0-hwg4s21w via pe-gpu-runner-vcsa-west-01-instance-gitlab-runner-7b558db8wg7sn...
+Getting source from Git repository
+00:02
+Gitaly correlation ID: 01M9BGFNPH7FRRBEAF1YJW9E3D
+Fetching changes with git depth set to 20...
+Initialized empty Git repository in /builds/es/stss/tools/sda/stss_sda/.git/
+Created fresh repository.
+Checking out 17047bc8 as detached HEAD (ref is refs/merge-requests/5/head)...
+Skipping Git submodules setup
+Downloading artifacts
+00:01
+Downloading artifacts for initialize pipeline (9340554)...
+Direct download from api.us-west-1.object.storage.devlnk.net  correlation_id=01M9BGG2EQZFVYYM9TGVYAMSB5 id=9340554 status=302 token=6a_Zyxp4j
+Downloading artifacts from coordinator... ok        correlation_id=01M9BGG2EQZFVYYM9TGVYAMSB5 id=9340554 status=302 token=6a_Zyxp4j
 Executing "step_script" stage of the job script
-01:12
-$ cd "$SUB_PROJECT_PATH"
-$ node --version
-v20.20.2
-$ npm --version
-10.8.2
-$ npm ci
-npm error code UNABLE_TO_VERIFY_LEAF_SIGNATURE
-npm error errno UNABLE_TO_VERIFY_LEAF_SIGNATURE
-npm error request to https://artifactory.devlnk.net/artifactory/api/npm/npm-remote/jest failed, reason: unable to verify the first certificate
-npm error A complete log of this run can be found in: /root/.npm/_logs/2026-12-08T17_46_58_751Z-debug-0.log
+00:07
+$ apt-get update
+Get:1 http://deb.debian.org/debian bookworm InRelease [151 kB]
+Get:2 http://deb.debian.org/debian bookworm-updates InRelease [55.4 kB]
+Get:3 http://deb.debian.org/debian-security bookworm-security InRelease [34.8 kB]
+Get:4 http://deb.debian.org/debian bookworm/main amd64 Packages [8790 kB]
+Get:5 http://deb.debian.org/debian bookworm-updates/main amd64 Packages [6924 B]
+Get:6 http://deb.debian.org/debian-security bookworm-security/main amd64 Packages [390 kB]
+Fetched 9428 kB in 2s (5644 kB/s)
+Reading package lists...
+$ apt-get install -y ca-certificates
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following packages will be upgraded:
+  ca-certificates
+1 upgraded, 0 newly installed, 0 to remove and 125 not upgraded.
+Need to get 161 kB of archives.
+After this operation, 1024 B of additional disk space will be used.
+Get:1 http://deb.debian.org/debian-security bookworm-security/main amd64 ca-certificates all 20250419~deb12u2 [161 kB]
+debconf: delaying package configuration, since apt-utils is not installed
+Fetched 161 kB in 0s (496 kB/s)
+(Reading database ... 23258 files and directories currently installed.)
+Preparing to unpack .../ca-certificates_20250419~deb12u2_all.deb ...
+Unpacking ca-certificates (20250419~deb12u2) over (20230311+deb12u1) ...
+Setting up ca-certificates (20250419~deb12u2) ...
+Updating certificates in /etc/ssl/certs...
+rehash: warning: skipping ca-certificates.crt,it does not contain exactly one certificate or CRL
+21 added, 15 removed; done.
+Processing triggers for ca-certificates (20250419~deb12u2) ...
+Updating certificates in /etc/ssl/certs...
+0 added, 0 removed; done.
+Running hooks in /etc/ca-certificates/update.d...
+done.
+$ cp "$ARTIFACTORY_CA_CERT" /usr/local/share/ca-certificates/corporate-root-ca.crt
+cp: cannot stat '': No such file or directory
 Cleaning up project directory and file based variables
 00:00
 ERROR: Job failed: command terminated with exit code 1
+
 ```
 
 
