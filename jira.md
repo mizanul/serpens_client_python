@@ -430,12 +430,16 @@ variables:
         RELEASE_REGISTRY_PATH: "${RELEASE_REGISTRY}/stss/sda/backend"
         REGISTRY_PATH: "${RELEASE_REGISTRY}/stss/staging/sda/backend"
 unit_test:
+  image: node:20-bookworm
+
   parallel:
     matrix:
       - SUB_PROJECT_PATH: "web"
+
   script:
     - cd "$SUB_PROJECT_PATH"
-    - npm install --save-dev jest
+    - node --version
+    - npm --version
     - npm ci
     - npm test
 ```
