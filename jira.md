@@ -370,3 +370,72 @@ Combination of these approaches
 Submit
 
 Based on these answers, I can help redesign the MSSQL insertion engine while preserving your existing `app.config` definitions, PK/FK/UK generation, and table relationships.
+
+
+
+---
+
+
+include:
+  - project: 'resilient-software-factory/pipeline-templates'
+    file: 
+      - 'templates/container.yml'
+
+variables:
+  # needed for closed area approvals
+  RUN_CUSTOMER_SECURITY_JOBS: "true"
+  RUN_SECONDARY_VALIDATION_JOBS: "true"
+  RUN_RECOMMENDED_JOBS: "true"
+  TESTS_DISABLED: "false"
+
+  OSCAP_DISABLED: "false"
+  CONTAINER_SCANNING_DISABLED: "false"
+  STACKROX_DISABLED: "false"
+
+  RELEASE_DISABLED: "false"
+  RELEASE_BRANCH_REGEX: "/^master/"
+  
+  RELEASE_LATEST_TAG_DISABLED: "false"
+  RELEASE_VERSION_TAG_DISABLED: "false"
+
+  # build stages release area. Release stage copies out of here.
+  # REGISTRY_PATH definition wins over INTERMEDIATE_REGISTRY_IMAGE
+  # hence why it's specified in the subproject.
+  INTERMEDIATE_REGISTRY: "harbor.devlnk.net"
+  INTERMEDIATE_REGISTRY_USER: "${STSS_HARBOR_ROBOT_USER}"
+  INTERMEDIATE_REGISTRY_PASSWORD: "${STSS_HARBOR_ROBOT_PASSWORD}"
+  
+  CONTEXT: "$CI_PROJECT_DIR"  
+  SUB_PROJECT_PATHS: "web backend"
+
+.sub_project_template:
+  parallel:
+    matrix:
+      - SUB_PROJECT_PATH: "web" 
+        DOCKERFILE: "Dockerfile"
+        CONTEXT: "$CI_PROJECT_DIR/web"
+        CONTAINER_BUILD_DISABLED: "false"
+        BASE_IMAGE_TYPE: debian12-container
+        # build stage release path (built images go here)
+        REGISTRY_PATH: "${RELEASE_REGISTRY}/stss/staging/sda/frontend"
+        # release stage release path, takes form build stages release 
+        # path and copies over to this path
+        RELEASE_REGISTRY_PATH: "${RELEASE_REGISTRY}/stss/sda/frontend"
+
+      - SUB_PROJECT_PATH: "backend" 
+        DOCKERFILE: "Dockerfile"
+        CONTAINER_BUILD_DISABLED: "false"
+        CONTEXT: "$CI_PROJECT_DIR/backend"
+        BASE_IMAGE_TYPE: debian12-container
+        RELEASE_REGISTRY_PATH: "${RELEASE_REGISTRY}/stss/sda/backend"
+        REGISTRY_PATH: "${RELEASE_REGISTRY}/stss/staging/sda/backend"
+unit_test:
+  parallel:
+    matrix:
+      - SUB_PROJECT_PATH: "web"
+  script:
+    - cd "$SUB_PROJECT_PATH"
+    - npm install --save-dev jest
+    - npm ci
+    - npm test
+
