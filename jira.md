@@ -468,3 +468,15 @@ unit_test:
     - npm ci --cafile "$ARTIFACTORY_CA_CERT"
     - npm test
 ```
+
+```
+script:
+  - apt-get update
+  - apt-get install -y ca-certificates
+  - cp "$ARTIFACTORY_CA_CERT" /usr/local/share/ca-certificates/corporate-root-ca.crt
+  - update-ca-certificates
+  - cd "$SUB_PROJECT_PATH"
+  - npm ci
+  - npm test
+
+```
