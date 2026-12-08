@@ -1,4 +1,40 @@
 
+
+```
+unit_test:
+  image: harbor.devlnk.net/stss/staging/sda/node@sha256:b4a5ac3818b26ca1eed11fc4ce739a9e4f6ec42c9778fa64c14e1e510c9dd035
+
+  parallel:
+    matrix:
+      - SUB_PROJECT_PATH: "web"
+
+  variables:
+    NODE_OPTIONS: "--use-system-ca"
+
+  script:
+    - curl -fsSL http://config.devlnk.net/scripts/install-certs.sh -o /tmp/install-certs.sh
+    - sh /tmp/install-certs.sh
+    - cd "$SUB_PROJECT_PATH"
+    - npm config set registry https://artifactory.devlnk.net/artifactory/api/npm/npm-remote/
+    - npm install --save-dev jest
+    - npm test
+
+
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
 ```
 
 unit_test:
