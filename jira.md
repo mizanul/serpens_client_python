@@ -1,3 +1,145 @@
+```
+
+
+italy correlation ID: 01M9BFXN9CE398K4E9PD2E1C9Q
+Fetching changes with git depth set to 500...
+Initialized empty Git repository in /builds/es/stss/tools/sda/stss_sda/.git/
+Created fresh repository.
+Checking out 17047bc8 as detached HEAD (ref is refs/merge-requests/5/head)...
+Skipping Git submodules setup
+Executing "step_script" stage of the job script
+$ echo -e "${DOCS_MESSAGE} ${RSF_DOCS_URL}/jobs/pre"
+[INFO]: Documentation for the RSF initialize pipeline job can be found at https://resilient-software-factory.gitlab-pages.devlnk.net/pipeline-templates/latest/jobs/pre
+$ echo -e "${LOG_INFO} Skipping custom before_script block"
+[INFO]: Skipping custom before_script block
+$ # Pipeline template variable check # collapsed multi-line command
+[INFO]: Validating pipeline-templates variables
+00:00
+[INFO]: PIPELINE_TEMPLATES_REPO_URL="gitlab.devlnk.net/resilient-software-factory/pipeline-templates" 
+[INFO]: LOAD_SCRIPTS_BRANCH=master
+$ # Load Scripts and Vulnerability Whitelist # collapsed multi-line command
+[INFO]: Loading scripts and Vulnerability Whitelist
+00:02
+/builds/es/stss/tools/sda/stss_sda/ci-artifacts/pipeline_templates /builds/es/stss/tools/sda/stss_sda
+On branch master
+Your branch is up to date with 'origin/master'.
+nothing to commit, working tree clean
+[INFO]: Using pipeline-templates ref Commit SHA: 7fedd9d 7fedd9dbef756f6034863c5e3145379c9a0cad56 [grafted, HEAD -> master, tag: 5.62.1, origin/master] for load scripts
+$ popd # collapsed multi-line command
+/builds/es/stss/tools/sda/stss_sda
+[INFO]: Loaded pipeline-templates specific vulnerability whitelist
+$ echo -e "${LOG_INFO} Cleaning the RELEASE_BRANCH_REGEX variable for bash" # collapsed multi-line command
+[INFO]: Cleaning the RELEASE_BRANCH_REGEX variable for bash
+[INFO]: RELEASE_BRANCH_REGEX_BASH=^master
+$ download_securefile() { # collapsed multi-line command
+DEPRECATION WARNING: The environment variable DEBUG has been deprecated and will be removed in future releases. Use GLAB_DEBUG instead.
+✓ Logged in as project_14237_bot_7aa6a2c9018e9f58ce9bca068d26e441
+✓ Stored your credentials in the configuration file.
+What's new in glab v1.124.0
+  Run: glab whatsnew
+[INFO]: npe.p12 not detected in project Secure Files... skipping npe.p12 download
+$ # Pipeline Variable Check # collapsed multi-line command
+[INFO]: Running variable check
+00:00
+[INFO]: PIPELINE_TEMPLATES_ENV_NAME=u-vc3
+[INFO]: Using pipeline-templates environment config file globals/environments/u-vc3.yml
+[INFO]: ARTIFACT_PROXY=https://artifactory.devlnk.net/artifactory
+[INFO]: CONTAINER_PROXY=artifactory.devlnk.net
+[INFO]: CI_PIPELINE_SOURCE=merge_request_event
+[INFO]: CI_PROJECT_CLASSIFICATION_LABEL="UNCLASSIFIED" 
+[INFO]: CUSTOM_REGISTRY="artifactory.devlnk.net/rsf" 
+[WARNING]: Missing FORTIFY_TOKEN variable, disabling Fortify job
+[INFO]: FORTIFY_URL="https://crcg-fort.devlnk.net/ssc" 
+[WARNING]: Missing Fortify SSC_PROJECT and/or SSC_VERSION variable(s), disabling Fortify SCC upload and GitLab security report export
+[INFO]: CI_DEPLOY_USER="[MASKED]" is 'Deploy-Token' name
+[INFO]: RELEASE_REGISTRY="harbor.devlnk.net" 
+[WARNING]: Missing SONARQUBE_TOKEN variable, disabling sonarqube job
+[INFO]: SONARQUBE_URL="https://sonarqube.devlnk.net" 
+[INFO]: The INTERMEDIATE_REGISTRY variable has been overridden.
+[INFO]: The INTERMEDIATE_REGISTRY_USER variable has been overridden.
+[INFO]: The INTERMEDIATE_REGISTRY_PASSWORD variable has been overridden.
+$ if [[ "${PIPELINE_TOKEN_CHECK_DISABLED}" == "false" ]]; then # collapsed multi-line command
+[INFO]: Token validation check disabled
+00:04
+$ # Protects Release Branch # collapsed multi-line command
+[INFO]: Not on a release branch
+$ # Processing expected next release version # collapsed multi-line command
+[INFO]: Processing next expected release version
+00:01
+From https://gitlab.devlnk.net/es/stss/tools/sda/stss_sda
+ * [new branch]      andrew-working      -> origin/andrew-working
+ * [new branch]      demo-hotfixes       -> origin/demo-hotfixes
+ * [new branch]      frontend-rename     -> origin/frontend-rename
+ * [new branch]      latest-compose-test -> origin/latest-compose-test
+ * [new branch]      master              -> origin/master
+ * [new branch]      mizan-init-task     -> origin/mizan-init-task
+ * [new branch]      pipeline_fix        -> origin/pipeline_fix
+ * [new tag]         0.0.2-rc.17         -> 0.0.2-rc.17
+ * [new tag]         0.0.2-rc.18         -> 0.0.2-rc.18
+0.0.1
+0.0.2-rc.1
+0.0.2-rc.10
+0.0.2-rc.12
+0.0.2-rc.14
+0.0.2-rc.17
+0.0.2-rc.18
+0.0.2-rc.3
+0.0.2-rc.4
+0.0.2-rc.6
+0.0.2-rc.8
+0.0.2-rc.9
+[INFO]: Current Git Tag = 0.0.2-rc.14 : Number of commits since Tag = 39
+[INFO]: Most recent commit : 17047bc updated the gitlab-ci.yml for unit-test-2
+[INFO]: Creating file: ci-artifacts/pipeline.env
+[INFO]: Currently working from non default branch: 
+[INFO]: Current version is a release candidate. Incrementing number of commits to create the next release candidate tag
+[INFO]: Adding release candidate postfix to release version: 0.0.2-rc.53
+$ printf "\e[0Ksection_start:%s:topic_update[collapsed=false]\r\e[0K${LOG_INFO} Project Topic/Pipeline-utilization Check\n" "$(date +%s)"
+[INFO]: Project Topic/Pipeline-utilization Check
+00:00
+$ ${SCRIPTS_DIR}/pre/pipeline-utilization.sh
+[INFO]: Listing existing project topics:
+rsf-pipeline,rsf-template-container
+[INFO]: All expected project topics are present, skipping topic update
+$ printf "\e[0Ksection_end:%s:topic_update\r\e[0K\n" "$(date +%s)"
+Running after_script
+00:01
+Running after script...
+$ cat ${PREPROCESS_ENV_PATH}
+CURRENT_VERSION=0.0.2-rc.14
+RELEASE_TYPE=releaseCandidate
+RELEASE_VERSION=0.0.2-rc.53
+PYTHON_RELEASE_VERSION=0.0.2-rc.53
+PIPELINE_VERSIONING=false
+Uploading artifacts for successful job
+00:05
+Uploading artifacts...
+ci-artifacts/scripts: found 127 matching artifact files and directories 
+WARNING: ci-artifacts/ctf: no matching files. Ensure that the artifact path is relative to the working directory (/builds/es/stss/tools/sda/stss_sda) 
+ci-artifacts/pipeline.env: found 1 matching artifact files and directories 
+ci-artifacts/whitelist: found 2 matching artifact files and directories 
+ci-artifacts/pipeline-templates-version: found 1 matching artifact files and directories 
+WARNING: ci-artifacts/securefiles/: no matching files. Ensure that the artifact path is relative to the working directory (/builds/es/stss/tools/sda/stss_sda) 
+ci-artifacts/scripts/pre/: excluded 1 files        
+Uploading artifacts as "archive" to coordinator... 201 Created  correlation_id=01M9BGESZR5Y9AF6WG1D7B3P61 id=9340554 status=201 token=6a_BbfPZH
+Uploading artifacts...
+ci-artifacts/pipeline.env: found 1 matching artifact files and directories 
+Uploading artifacts as "dotenv" to coordinator... 201 Created  correlation_id=01M9BGEWSQGF36YYZBQ8CRE6H1 id=9340554 status=201 token=6a_BbfPZH
+Cleaning up project directory and file based variables
+00:00
+Job succeeded
+
+
+
+
+
+
+
+```
+
+
+
+
 
 ```
 Running with gitlab-runner 19.4.4 (6645df77)
