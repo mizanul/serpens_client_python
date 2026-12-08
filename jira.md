@@ -1,3 +1,83 @@
+
+```
+
+ts-jest[config] (WARN) message TS151001: If you have issues related to imports, you should consider setting `esModuleInterop` to `true` in your TypeScript configuration file (usually `tsconfig.json`). See https://blogs.msdn.microsoft.com/typescript/2018/01/31/announcing-typescript-2-7/#easier-ecmascript-module-interoperability for more information.
+ts-jest[config] (WARN) message TS151001: If you have issues related to imports, you should consider setting `esModuleInterop` to `true` in your TypeScript configuration file (usually `tsconfig.json`). See https://blogs.msdn.microsoft.com/typescript/2018/01/31/announcing-typescript-2-7/#easier-ecmascript-module-interoperability for more information.
+PASS src/test/services/logging/events.test.ts
+FAIL src/test/services/logging/loggingHelpers.test.ts
+  ● Test suite failed to run
+    Jest encountered an unexpected token
+    Jest failed to parse a file. This happens e.g. when your code or its dependencies use non-standard JavaScript syntax, or when Jest is not configured to support such syntax.
+    Out of the box Jest supports Babel, which will be used to transform your files into valid JS based on your Babel configuration.
+    By default "node_modules" folder is ignored by transformers.
+    Here's what you can do:
+     • If you are trying to use ECMAScript Modules, see https://jestjs.io/docs/ecmascript-modules for how to enable it.
+     • If you are trying to use TypeScript, see https://jestjs.io/docs/getting-started#using-typescript
+     • To have some of your "node_modules" files transformed, you can specify a custom "transformIgnorePatterns" in your config.
+     • If you need a custom transformation specify a "transform" option in your config.
+     • If you simply want to mock your non-JS modules (e.g. binary assets) you can stub them out with the "moduleNameMapper" config option.
+    You'll find more details and examples of these config options in the docs:
+    https://jestjs.io/docs/configuration
+    For information about custom transformations, see:
+    https://jestjs.io/docs/code-transformation
+    Details:
+    /builds/es/stss/tools/sda/stss_sda/web/src/services/logging/LoggerService.ts:298
+    const environment = import.meta.env?.ENVIRONMENT ?? "development";
+                               ^^^^
+    SyntaxError: Cannot use 'import.meta' outside a module
+    > 1 | export {default as logger} from "./LoggerService";
+        | ^
+      2 | export { ev } from "./events";
+      3 | export * from "./loggingHelpers";
+      at Runtime.createScriptFromCode (node_modules/jest-runtime/build/index.js:1505:14)
+      at Object.<anonymous> (src/services/logging/index.ts:1:1)
+      at Object.<anonymous> (src/test/services/logging/loggingHelpers.test.ts:9:1)
+FAIL src/test/services/logging/LoggerService.test.ts
+  ● Test suite failed to run
+    Jest encountered an unexpected token
+    Jest failed to parse a file. This happens e.g. when your code or its dependencies use non-standard JavaScript syntax, or when Jest is not configured to support such syntax.
+    Out of the box Jest supports Babel, which will be used to transform your files into valid JS based on your Babel configuration.
+    By default "node_modules" folder is ignored by transformers.
+    Here's what you can do:
+     • If you are trying to use ECMAScript Modules, see https://jestjs.io/docs/ecmascript-modules for how to enable it.
+     • If you are trying to use TypeScript, see https://jestjs.io/docs/getting-started#using-typescript
+     • To have some of your "node_modules" files transformed, you can specify a custom "transformIgnorePatterns" in your config.
+     • If you need a custom transformation specify a "transform" option in your config.
+     • If you simply want to mock your non-JS modules (e.g. binary assets) you can stub them out with the "moduleNameMapper" config option.
+    You'll find more details and examples of these config options in the docs:
+    https://jestjs.io/docs/configuration
+    For information about custom transformations, see:
+    https://jestjs.io/docs/code-transformation
+    Details:
+    /builds/es/stss/tools/sda/stss_sda/web/src/services/logging/LoggerService.ts:298
+    const environment = import.meta.env?.ENVIRONMENT ?? "development";
+                               ^^^^
+    SyntaxError: Cannot use 'import.meta' outside a module
+       8 | } from "@jest/globals";
+       9 |
+    > 10 | import {LoggerService} from "../../../services/logging/LoggerService";
+         | ^
+      11 |
+      12 |
+      13 | describe("LoggerService", () => {
+      at Runtime.createScriptFromCode (node_modules/jest-runtime/build/index.js:1505:14)
+      at Object.<anonymous> (src/test/services/logging/LoggerService.test.ts:10:1)
+Test Suites: 2 failed, 1 passed, 3 total
+Tests:       55 passed, 55 total
+Snapshots:   0 total
+Time:        1.008 s
+Ran all test suites.
+Cleaning up project directory and file based variables
+00:00
+ERROR: Job failed: command terminated with exit code 1
+
+
+```
+
+
+
+
+
 ```
 
 
