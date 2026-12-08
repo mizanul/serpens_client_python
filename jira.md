@@ -1,3 +1,170 @@
+Now that I can see your complete `LoggerService.ts`, the problem is clear. The issue is in the **single logger instance initialization at the bottom of the file (lines 527–543)**.
+
+Your `LoggerService` class itself does not depend on Vite. Only the singleton initialization uses `import.meta.env`.
+
+This is good news: you don't need to rewrite the logger or change your Jest architecture.
+
+## **1. Recommended fix**
+
+Keep `LoggerService` unchanged. Move the environment configuration into a separate file.
+
+Create `src/config/appEnvironment.ts`:
+
+```
+interface AppEnvironment {
+    ENVIRONMENT: string;
+    SERVICE: string;
+    APPLICATION: string;
+}
+
+const viteEnv = import.meta.env;
+
+const appEnvironment: AppEnvironment = {
+    ENVIRONMENT: viteEnv.ENVIRONMENT ?? "development",
+    SERVICE: viteEnv.SERVICE || "sda-query-builder",
+    APPLICATION: viteEnv.APPLICATION || "sda-query-builder",
+};
+
+export default appEnvironment;
+```
+
+However, this file still uses `import.meta.env`, so Jest must not import it directly.
+
+Instead, I recommend the following simpler solution.
+
+## **2. Best solution: Inject configuration into LoggerService**
+
+Your constructor already accepts `LoggerConfig`. That's exactly what we need.
+
+**LoggerService.ts**
+
+Keep the class and its existing interfaces unchanged.
+
+Remove lines 527–543:
+
+```
+const environment = import.meta.env?.ENVIRONMENT ?? "development";
+
+const logger = new LoggerService({
+    service: import.meta.env?.SERVICE || "sda-query-builder",
+    application: import.meta.env?.APPLICATION || "sda-query-builder",
+    environment,
+    schemaVersion: 1,
+    consoleEnabled: true,
+    minLevel:
+        environment === "production"
+            ? "warning"
+            : environment === "qa"
+                ? "info"
+                : "debug",
+});
+
+export default logger;
+```
+
+Replace them with:
+
+```
+export default LoggerService;
+```
+
+Create a new file called `logger.ts` in the same directory:
+
+```
+import { LoggerService } from "./LoggerService";
+
+const environment = import.meta.env?.ENVIRONMENT ?? "development";
+
+const logger = new LoggerService({
+    service: import.meta.env?.SERVICE || "sda-query-builder",
+    application: import.meta.env?.APPLICATION || "sda-query-builder",
+    environment,
+    schemaVersion: 1,
+    consoleEnabled: true,
+    minLevel:
+        environment === "production"
+            ? "warning"
+            : environment === "qa"
+                ? "info"
+                : "debug",
+});
+
+export default logger;
+```
+
+Update your logging `index.ts`:
+
+```
+export { default as logger } from "./logger";
+export { ev } from "./events";
+export * from "./loggingHelpers";
+export { LoggerService } from "./LoggerService";
+```
+
+Your tests can now import `LoggerService` directly without loading the Vite-specific singleton.
+
+For example:
+
+```
+import { LoggerService } from "../../../services/logging/LoggerService";
+```
+
+For tests importing the default logger, mock `logger.ts` or configure its environment separately.
+
+## **3. Important: Fix your timestamp initialization too**
+
+I noticed another issue in your class.
+
+You declare:
+
+```
+private timeStamp: string;
+```
+
+But initialize it only inside `startSession()`.
+
+Your constructor calls:
+
+```
+this.sessionId = this.generateSessionId();
+```
+
+It never initializes `timeStamp`.
+
+Consequently, logging before `startSession()` produces an undefined timestamp.
+
+Change the declaration to:
+
+```
+private timeStamp: string = new Date().toISOString();
+```
+
+And keep `startSession()` updating it.
+
+## **4. Expected architecture**
+
+**Vite application**
+
+**logger.ts**
+
+Vite environment configuration + singleton
+
+**LoggerService.ts**
+
+Environment-independent logging implementation
+
+**Jest tests**
+
+Import LoggerService directly without loading Vite configuration
+
+**My recommendation:** Use this separation. It makes your logging implementation independent of Vite and easier to reuse in Node.js services, Jest tests, and other applications.
+
+One additional thing: your existing `loggingHelpers.test.ts` imports from `services/logging/index.ts`, so check whether that test actually needs the singleton. If it only tests helper functions, import `loggingHelpers` directly rather than the barrel index. That avoids unnecessarily loading the logger singleton.
+
+
+
+---
+
 ```
 // LoggerService.ts
 
