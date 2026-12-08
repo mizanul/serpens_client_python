@@ -3,6 +3,8 @@
 
 unit_test:
   image: node:20-bookworm
+  image: harbor.devlnk.net/stss/staging/sda/node@sha256:b4a5ac3818b26ca1eed11fc4ce739a9e4f6ec42c9778fa64c14e1e510c9dd035
+  harbor.devlnk.net/stss/staging/sda/node
 
   parallel:
     matrix:
